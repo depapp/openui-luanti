@@ -143,6 +143,16 @@ local function layout(root)
       table.insert(input and front or back, it)
     end
   end
+  -- Taller structures go further back, so a row never has to climb over towers to be seen.
+  local function tall(it)
+    if it.type == "Towers" then return 2 end
+    if it.type == "Table" or it.type == "List" then return 1 end
+    local t = 0
+    if it.type == "Section" then for _, child in ipairs(it.props.items) do t = math.max(t, tall(child)) end end
+    return t
+  end
+  for i, it in ipairs(back) do it.rank = tall(it) * 100 + i end
+  table.sort(back, function(a, b) return a.rank < b.rank end)
   local rows = {}
   for _, group in ipairs({front, back}) do
     local row
@@ -171,7 +181,7 @@ local function layout(root)
     y = math.max(y + TERRACE, math.ceil(clear))
     z = behind
   end
-  local tz = math.min(z, 45)
+  local tz = math.min(z, 24)
   text.put("title", {x = 0, y = EYE.y + slope * (tz - EYE.z) + 5, z = tz}, tostring(root.props.title or ""), {size = 2.6, width = 28})
 end
 

@@ -147,7 +147,10 @@ end
 
 -- Sync: move the world toward the wanted set, a few blocks per tick ------------
 
-local have, queue = {}, {}
+-- What is placed is remembered across restarts, so a reopened world can still be cleared.
+local storage = core.get_mod_storage()
+local have, queue = core.deserialize(storage:get_string("have")) or {}, {}
+local saved = true
 
 local function reconcile()
   queue = {}
@@ -188,7 +191,9 @@ core.register_globalstep(function(dt)
     if not core.get_node_or_nil(pos) then core.load_area(pos) end
     core.swap_node(pos, {name = c[2]})
     have[c[1]] = c[3] ~= 0 and c[2] or nil
+    saved = false
   end
+  if #queue == 0 and not saved then storage:set_string("have", core.serialize(have)); saved = true end
   timer = timer + dt
   if not http or busy or timer < 0.1 then return end
   timer, busy = 0, true
@@ -249,7 +254,7 @@ core.register_on_joinplayer(function(p)
   local name = p:get_player_name()
   local privs = core.get_player_privs(name); privs.fly = true; privs.fast = true; privs.teleport = true
   core.set_player_privs(name, privs)
-  have, rev = {}, -1
+  rev = -1
 end)
 
 -- Camera rail for recordings: /cam x y z yaw pitch [seconds] glides there.
@@ -269,16 +274,17 @@ core.register_chatcommand("cam", {
       return true
     end
     local x, y, z, yaw, pitch, secs = param:match("^(%S+) (%S+) (%S+) (%S+) (%S+) ?(%S*)$")
-    if not x then return false, "usage: /cam x y z yaw pitch [seconds]" end
+    x, y, z, yaw, pitch = tonumber(x), tonumber(y), tonumber(z), tonumber(yaw), tonumber(pitch)
+    if not (x and y and z and yaw and pitch) then return false, "usage: /cam x y z yaw pitch [seconds]" end
     local f = flights[name]
     if not f or not f.rail:get_pos() then
       f = {rail = core.add_entity(p:get_pos(), "openui:rail")}
       p:set_attach(f.rail, "", {x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0})
       flights[name] = f
     end
-    f.from = f.rail:get_pos(); f.to = vector.new(tonumber(x), tonumber(y), tonumber(z))
+    f.from = f.rail:get_pos(); f.to = vector.new(x, y, z)
     f.yaw0, f.pitch0 = p:get_look_horizontal(), p:get_look_vertical()
-    f.yaw1, f.pitch1 = math.rad(tonumber(yaw)), math.rad(tonumber(pitch))
+    f.yaw1, f.pitch1 = math.rad(yaw), math.rad(pitch)
     f.t, f.dur = 0, math.max(tonumber(secs) or 0, 0.01)
     return true
   end,

@@ -24,7 +24,7 @@ M.wrap = wrap
 --- Returns texture, columns, rows for a string.
 function M.texture(str, color, width)
   -- The font is ASCII: dashes and common currency signs get a stand-in, anything else one "?".
-  str = tostring(str):gsub("\226\128[\144-\149]", "-"):gsub("\226\130\172", "EUR "):gsub("\194\163", "GBP ")
+  str = tostring(str):gsub("\226\128[\144-\149]", "-"):gsub("\226\136\146", "-"):gsub("\226\130\172", "EUR "):gsub("\194\163", "GBP ")
     :gsub("[\194-\244][\128-\191]*", "?"):gsub("[^\n\32-\126]", "?")
   -- A width of 200 or more keeps the string as typed, for column-aligned rows.
   local lines = (width or 40) >= 200 and {str} or wrap(str, width or 40)

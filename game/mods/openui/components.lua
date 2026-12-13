@@ -19,6 +19,12 @@ local function fmt(v, unit)
 end
 C.fmt = fmt
 
+-- A control the model gave a literal instead of a $variable shows the value but cannot be changed.
+local function bound(v)
+  if type(v) == "table" then return v end
+  return {value = v}
+end
+
 local function steps(p)
   local span = num(p.max) - num(p.min)
   local step = num(p.step) > 0 and p.step or span / 10
@@ -41,7 +47,7 @@ C.Plates = {
   input = true,
   size = function(p) return math.max(steps(p) + 2, 8), 5 end,
   build = function(it, pen)
-    local p, v = it.props, it.props.value or {}
+    local p, v = it.props, bound(it.props.value)
     local n, step = steps(p)
     local w = C.Plates.size(p)
     local x0 = math.floor((w - n) / 2)
@@ -64,7 +70,7 @@ C.Lever = {
   input = true,
   size = function() return 8, 5 end,
   build = function(it, pen)
-    local p, v = it.props, it.props.value or {}
+    local p, v = it.props, bound(it.props.value)
     local on = v.value == true
     local bind = v.var and {var = v.var, value = not on}
     for x = 2, 5 do pen.block(x, 1, 2, "plate", bind) end
@@ -78,7 +84,7 @@ C.Pick = {
   input = true,
   size = function(p) return math.max(#(p.options or {}) * 5 + 1, 8), 5 end,
   build = function(it, pen)
-    local p, v = it.props, it.props.value or {}
+    local p, v = it.props, bound(it.props.value)
     local w = C.Pick.size(p)
     local n = #(p.options or {})
     local x0 = math.floor((w - (n * 5 - 1)) / 2)
@@ -98,7 +104,7 @@ C.Counter = {
   input = true,
   size = function() return 8, 5 end,
   build = function(it, pen)
-    local p, v = it.props, it.props.value or {}
+    local p, v = it.props, bound(it.props.value)
     local step = num(p.step) > 0 and p.step or 1
     local val = num(v.value)
     local down = math.max(p.min or -math.huge, val - step)

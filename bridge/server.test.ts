@@ -61,9 +61,16 @@ test("evaluates sections, choices and conditional props", async () => {
   expect(item(await tree(), "verdict").props.kind).toBe("warn");
 }, 20000);
 
+test("keeps table rows nested and unwraps grouped components", async () => {
+  await post("/ask", { intent: "laptop" });
+  const t = await settled();
+  expect(item(t, "compare").props.rows).toEqual([["Air 13", "16 GB", 1099], ["Pro 14", "24 GB", 1999], ["ThinkPad T14", "32 GB", 1450]]);
+  expect(t.root.props.items.map((i: any) => i.type)).toEqual(["Plates", "Table", "List", "Sign"]);
+}, 20000);
+
 test("rejects unknown routes and bad values", async () => {
   expect((await fetch(url + "/nope")).status).toBe(404);
   const before = await tree();
-  await post("/set", { var: "$guests", value: { evil: true } });
+  await post("/set", { var: "$budget", value: { evil: true } });
   expect((await tree()).rev).toBe(before.rev);
 });

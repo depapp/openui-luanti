@@ -11,9 +11,16 @@ interface Session { parser: ReturnType<typeof createStreamingParser>; store: Ret
 let session: Session | null = null;
 let rev = 0;
 
+const isNode = (x: unknown): boolean => Array.isArray(x) ? x.some(isNode) : !!x && typeof x === "object" && (x as { type?: unknown }).type === "element";
+const flatNodes = (x: unknown[]): unknown[] => x.flatMap((y) => (Array.isArray(y) ? flatNodes(y) : [y]));
+
 /** Reactive props become { value, var } so the game knows which $variable a block writes. */
 function plain(v: unknown, s: Session): unknown {
-  if (Array.isArray(v)) return (v.flat(Infinity) as unknown[]).filter((x) => x != null).map((x) => plain(x, s));
+  if (Array.isArray(v)) {
+    // A list of components may arrive nested (the model grouped them); table rows must stay nested.
+    const flat = v.flatMap((x) => (Array.isArray(x) && x.some(isNode) ? flatNodes(x) : [x]));
+    return flat.filter((x) => x != null).map((x) => plain(x, s));
+  }
   if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
     if (o.__reactive === "assign") return { var: o.target, value: s.store.get(o.target as string) ?? null };

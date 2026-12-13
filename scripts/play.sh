@@ -10,7 +10,7 @@ mkdir -p "$GAMES"
 [ -f run/luanti.conf ] || cp luanti.conf run/luanti.conf
 [ -f run/world/world.mt ] || printf 'gameid = openui_world\nbackend = sqlite3\nmg_name = singlenode\n' > run/world/world.mt
 [ -d bridge/node_modules ] || (cd bridge && npm install)
-(cd bridge && npm start) &
+(cd bridge && exec node --import tsx server.ts) &
 BRIDGE=$!
 trap 'kill $BRIDGE' EXIT
 luanti --go --gameid openui_world --config "$PWD/run/luanti.conf" --world "$PWD/run/world" --name builder

@@ -153,7 +153,7 @@ C.Towers = {
       for y = 1, h do for dx = 0, 2 do for dz = 2, 4 do pen.block(x + dx, y, dz, "t" .. ((i - 1) % 5 + 1)) end end end
       local key = t.id ~= "" and t.id or tostring(i)
       pen.text("l" .. key, x + 1, h + 1.9, 3, fmt(val, p.unit), {size = 0.8})
-      pen.text("n" .. key, x + 1, h + 1.1, 3, str(t.props.label), {size = 0.5, color = "#c9cede", width = 12})
+      pen.text("n" .. key, x + 1, h + 1.1, 3, str(t.props.label):sub(1, 14), {size = 0.5, color = "#c9cede", width = 200})
     end
     pen.text("", w / 2 - 0.5, tallest + 3.6, 3, str(p.title), {size = 0.9, color = "#ffd23f", width = 26})
   end,
@@ -248,7 +248,7 @@ C.List = {
   size = function(p)
     local longest = #str(p.title)
     for _, s in ipairs(p.items or {}) do longest = math.max(longest, #str(s) + 3) end
-    return math.max(math.ceil(math.min(longest, 34) * 0.3) + 4, 10), 4
+    return math.max(math.ceil(math.min(longest, 60) * 0.3) + 4, 10), 4
   end,
   build = function(it, pen)
     local p = it.props
@@ -256,7 +256,7 @@ C.List = {
     local n = #(p.items or {})
     wall(pen, 1, w - 2, 1, n + 2, 2, "plate")
     for i, s in ipairs(p.items or {}) do
-      pen.text("i" .. i, w / 2 - 0.5, n + 2 - i, 1.45, i .. ". " .. str(s):sub(1, 31), {size = 0.6, color = "#12141c", width = 200})
+      pen.text("i" .. i, w / 2 - 0.5, n + 2 - i, 1.45, i .. ". " .. str(s):sub(1, 57), {size = 0.6, color = "#12141c", width = 200})
     end
     pen.text("", w / 2 - 0.5, n + 3.4, 2, str(p.title), {size = 0.9, color = "#ffd23f", width = 30})
   end,

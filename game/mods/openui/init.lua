@@ -55,7 +55,7 @@ end)
 
 -- Layout: the tree becomes a set of wanted blocks and texts --------------------
 
-local want, order, seq = {}, {}, 0
+local want, order, seq, top = {}, {}, 0, 0
 
 local function pen_at(ox, oy, oz, id)
   return {
@@ -64,8 +64,10 @@ local function pen_at(ox, oy, oz, id)
       if not want[h] then seq = seq + 1; order[h] = seq end
       want[h] = "openui:" .. name
       touch[h] = bind
+      top = math.max(top, oy + y)
     end,
     text = function(suffix, dx, y, dz, s, opts)
+      top = math.max(top, oy + y)
       text.put(id .. "/" .. suffix, {x = ox + dx, y = oy + y, z = oz + dz}, s, opts)
     end,
   }
@@ -96,15 +98,38 @@ C.Section = {
       end
     end
     if oy > 0 then pen.text("", w / 2 - 0.5, 0, -0.55, tostring(p.title or ""), {size = 0.8, color = "#1d2029", width = 60})
-    else pen.text("", w / 2 - 0.5, 0.7, -1.5, tostring(p.title or ""), {size = 0.8, color = "#ff6b35", width = 60}) end
+    else pen.text("", w / 2 - 0.5, 6.4, d - 1, tostring(p.title or ""), {size = 0.8, color = "#ff6b35", width = 60}) end
   end,
 }
 
-local MAX_ROW, TERRACE = 60, 7
+local MAX_ROW, TERRACE = 60, 5
+-- While a program streams, a list can briefly hold values that are not components yet.
+local lists = {items = true, towers = true, options = true}
+local function sanitize(node)
+  if type(node.props) ~= "table" then node.props = {} end
+  for key in pairs(lists) do
+    local list = node.props[key]
+    if list ~= nil then
+      local kept = {}
+      if type(list) == "table" then
+        for _, child in ipairs(list) do
+          if type(child) == "table" and type(child.type) == "string" then kept[#kept + 1] = sanitize(child)
+          elseif type(child) ~= "table" and key == "items" and node.type == "List" then kept[#kept + 1] = child end
+        end
+      end
+      node.props[key] = kept
+    end
+  end
+  node.id = type(node.id) == "string" and node.id or ""
+  return node
+end
+
+local EYE = {y = 1.6, z = -20}   -- where the player spawns; terraces are raised to stay visible from here
 local function layout(root)
-  want, order, seq, touch = {}, {}, 0, {}
+  want, order, seq, touch, top = {}, {}, 0, {}, 0
   text.begin()
-  if not root or not root.props then return end
+  if type(root) ~= "table" or type(root.type) ~= "string" then return end
+  sanitize(root)
   local front, back = {}, {}
   for i, it in ipairs(root.props.items or {}) do
     local c = C[it.type]
@@ -130,8 +155,9 @@ local function layout(root)
     end
   end
   -- Each row sits on a higher terrace than the one in front, so nothing hides behind the inputs.
-  local z, y = 0, 0
+  local z, y, slope = 0, 0, 0
   for _, row in ipairs(rows) do
+    top = y
     local x = -math.floor(row.w / 2)
     for _, e in ipairs(row.items) do
       local pen = pen_at(x, y, z, e.it.id)
@@ -139,10 +165,14 @@ local function layout(root)
       C[e.it.type].build(e.it, pen, x, y, z)
       x = x + e.w + GAP
     end
-    z = z + row.d + GAP
-    y = y + TERRACE
+    slope = math.max(slope, (top - EYE.y) / (z + 2 - EYE.z))
+    local behind = z + row.d + GAP
+    local clear = EYE.y + (top + 1 - EYE.y) * (behind - EYE.z) / (z + 2 - EYE.z)
+    y = math.max(y + TERRACE, math.ceil(clear))
+    z = behind
   end
-  text.put("title", {x = 0, y = y + 18, z = z + 2}, tostring(root.props.title or ""), {size = 2.6, width = 28})
+  local tz = math.min(z, 45)
+  text.put("title", {x = 0, y = EYE.y + slope * (tz - EYE.z) + 5, z = tz}, tostring(root.props.title or ""), {size = 2.6, width = 28})
 end
 
 -- Sync: move the world toward the wanted set, a few blocks per tick ------------

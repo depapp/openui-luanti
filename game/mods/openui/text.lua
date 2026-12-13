@@ -23,7 +23,7 @@ M.wrap = wrap
 
 --- Returns texture, columns, rows for a string.
 function M.texture(str, color, width)
-  str = tostring(str):gsub("[^\n\32-\126]", "?")
+  str = tostring(str):gsub("[\194-\244][\128-\191]*", "-"):gsub("[^\n\32-\126]", "?")
   -- A width of 200 or more keeps the string as typed, for column-aligned rows.
   local lines = (width or 40) >= 200 and {str} or wrap(str, width or 40)
   local cols = 1
@@ -33,7 +33,7 @@ function M.texture(str, color, width)
     local pad = math.floor((cols - #l) / 2)
     for i = 1, #l do
       local code = l:byte(i)
-      if code ~= 32 then parts[#parts + 1] = ((pad + i - 1) * GW) .. "," .. ((row - 1) * GH) .. "=openui_g" .. code .. ".png" end
+      if code > 32 and code < 127 then parts[#parts + 1] = ((pad + i - 1) * GW) .. "," .. ((row - 1) * GH) .. "=openui_g" .. code .. ".png" end
     end
   end
   return table.concat(parts, ":") .. "^[multiply:" .. (color or "#ffffff"), cols, #lines

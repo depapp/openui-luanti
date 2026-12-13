@@ -73,6 +73,11 @@ local function pen_at(ox, oy, oz, id)
   }
 end
 
+-- The singlenode world needs no terrain, but the engine still looks these up.
+core.register_alias("mapgen_stone", "air")
+core.register_alias("mapgen_water_source", "air")
+core.register_alias("mapgen_river_water_source", "air")
+
 local GAP = 2
 C.Section = {
   size = function(p)
